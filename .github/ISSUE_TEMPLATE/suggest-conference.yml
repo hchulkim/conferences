@@ -1,0 +1,43 @@
+name: Suggest a conference
+description: Suggest an event for the calendar, or report a wrong date.
+title: "Suggest: "
+labels: ["suggestion"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Conference name
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Official page
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: fields
+    attributes:
+      label: Fields
+      multiple: true
+      options:
+        - IO
+        - Trade
+        - Energy
+        - Environment
+        - Public
+        - Development
+        - Other
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Is this a new event or a correction?
+      options:
+        - New event
+        - Correction to a listed event
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Dates, deadline, what to submit, fees or funding, and why it belongs on the list. Whatever you know.
