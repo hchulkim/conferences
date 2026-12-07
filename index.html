@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Econ Conference Calendar</title>
+<meta name="claude:search" content="A curated calendar of economics conferences, workshops and summer schools in industrial organization, trade, energy and environmental economics. Visitors browse a month-by-month wall-planner calendar of event dates and submission deadlines, click an event for details and links, and filter a searchable list by field. Similar to a conference deadlines tracker or academic events planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, scholarly, practical — a tool researchers trust.
+   IDEA: the department's year-at-a-glance wall planner, pinned outside the seminar room.
+   PICTURE: the month grid itself, with colour-coded event bars and deadline flags.
+   COLOUR and TYPE: white paper, near-black ink; four field colours (IO coral, Trade blue, Energy gold, Environment green). Newsreader + Inter.
+   LAYOUT: modest title, then the planner with a "coming up" rail beside it; list and about as sibling views. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--paper:light-dark(#f6f6f4,#1a1d21);--ink:light-dark(#16181c,#ecedef);--mute:light-dark(#5d626b,#a3a8b0);--line:light-dark(#e3e3df,#2c3036);
+--io:light-dark(#d4452f,#f07a63);--trade:light-dark(#2b63d9,#7aa3f2);--energy:light-dark(#c98a00,#f0c14a);--env:light-dark(#2f8f55,#6cc792);--other:light-dark(#7a5fb0,#b49ce6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+a{color:inherit}button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--trade);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.top .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-family:Newsreader,Georgia,serif;font-size:21px;font-weight:600;text-decoration:none;margin-right:auto}
+.brand i{display:grid;grid-template-columns:repeat(2,8px);gap:3px}
+.brand i b{width:8px;height:8px;border-radius:2px}
+nav{display:flex;gap:4px}
+nav a{text-decoration:none;padding:10px 14px;border-radius:8px;color:var(--mute);font-weight:500;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{color:var(--ink);background:var(--paper)}
+</style>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#calendar"><i aria-hidden="true"><b style="background:var(--io)"></b><b style="background:var(--trade)"></b><b style="background:var(--energy)"></b><b style="background:var(--env)"></b></i>Econ Conference Calendar</a>
+  <nav aria-label="Main"><a href="#calendar" data-v="calendar">Calendar</a><a href="#browse" data-v="browse">Browse</a><a href="#about" data-v="about">About</a></nav>
+</div></header>
+
+<style>
+.intro{padding:28px 0 6px;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.intro h1{font-size:clamp(30px,4vw,44px)}
+.intro p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px 8px 10px;min-height:40px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:500}
+.chip .sw{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.chip[aria-pressed=false]{color:var(--mute)}
+.chip[aria-pressed=false] .sw{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
+.chip small{color:var(--mute);font-weight:400}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.tog{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);cursor:pointer;min-height:40px;padding:0 6px}
+.tog input{width:18px;height:18px;accent-color:var(--ink)}
+.view[hidden]{display:none}
+</style>
+<main>
+<section class="view wrap" id="v-calendar">
+  <div class="intro">
+    <div><h1>IO, trade, energy &amp; environment conferences</h1>
+    <p>A hand-picked planner of research conferences, workshops and summer schools. Solid marks are confirmed; dashed marks are estimated from last year.</p></div>
+  </div>
+  <div class="filters" id="calFilters"></div>
+
+<style>
+.plan{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;padding-bottom:56px}
+.cal{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.calhead{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--paper)}
+.calhead h2{font-size:28px;margin-right:auto}
+.nb{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-width:44px;min-height:44px;cursor:pointer;font-size:15px;padding:0 12px}
+.fuzzy{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.fuzzy:empty{display:none}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow div{font-size:12px;color:var(--mute);padding:8px 8px 6px;font-weight:500}
+.day{min-height:112px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px 4px 6px;display:flex;flex-direction:column;gap:3px}
+.day:nth-child(7n+1){border-left:0}
+.day.out{background:var(--paper)}.day.out .n{opacity:.45}
+.n{font-size:13px;font-weight:500;padding:2px 4px;align-self:flex-start;border-radius:6px}
+.day.today .n{background:var(--ink);color:var(--bg)}
+.ev{display:block;width:100%;text-align:left;border:0;border-radius:5px;padding:3px 6px;font-size:12px;line-height:1.3;cursor:pointer;background:color-mix(in srgb,var(--c) 18%,var(--bg));border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.cont{color:transparent;border-left-color:transparent;border-radius:0 5px 5px 0}
+.ev.est{background:transparent;outline:1.5px dashed var(--c);outline-offset:-1.5px}
+.ev.dl{background:var(--bg);outline:1.5px solid var(--c);outline-offset:-1.5px;border-left:0;font-weight:600}
+.ev.dl::before{content:"";display:inline-block;width:7px;height:7px;background:var(--c);transform:rotate(45deg);margin-right:6px;vertical-align:1px}
+.ev.dl.est{outline-style:dashed;font-weight:500}
+.fuzzy .ev{width:auto;max-width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:12px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.lg{width:22px;height:12px;border-radius:3px;display:inline-block}
+.agenda{display:none}
+.rail h3{font-size:22px;margin:4px 0 12px}
+.up{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.up button{width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px 10px;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start}
+.up button:hover{background:var(--paper)}
+.when{text-align:center;border-radius:8px;padding:4px 0;border:1.5px solid var(--c);line-height:1.1}
+.when.est{border-style:dashed}
+.when b{display:block;font-size:20px;font-family:Newsreader,Georgia,serif}
+.when small{font-size:11px;color:var(--mute);text-transform:uppercase}
+.up .t{font-weight:600;font-size:14px;line-height:1.3;display:block}
+.up .m{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px;padding:10px}
+@media(max-width:960px){.plan{grid-template-columns:1fr}}
+@media(max-width:640px){
+ .day{min-height:52px;padding:3px}
+ .day .ev{font-size:0;padding:0;height:6px;border-left:0;border-radius:3px;background:var(--c);outline:0}
+ .day .ev.est{background:transparent;outline:1.5px dashed var(--c);height:6px}
+ .day .ev.dl::before{display:none}
+ .day .ev.cont{background:var(--c)}
+ .agenda{display:block;border-top:1px solid var(--line);padding:6px 8px}
+ .calhead h2{font-size:22px}
+}
+</style>
+  <div class="plan">
+    <div class="cal">
+      <div class="calhead"><h2 id="mTitle">&nbsp;</h2>
+        <button class="nb" id="prev" aria-label="Previous month">‹</button>
+        <button class="nb" id="today">Today</button>
+        <button class="nb" id="next" aria-label="Next month">›</button></div>
+      <div class="fuzzy" id="fuzzy"></div>
+      <div class="dow"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>
+      <div class="grid" id="grid"></div>
+      <div class="agenda" id="agenda"></div>
+      <div class="legend">
+        <span><i class="lg" style="background:color-mix(in srgb,var(--trade) 18%,var(--bg));border-left:3px solid var(--trade)"></i>Event dates</span>
+        <span><i class="lg" style="outline:1.5px solid var(--trade);outline-offset:-1.5px"></i>Submission deadline</span>
+        <span><i class="lg" style="outline:1.5px dashed var(--trade);outline-offset:-1.5px"></i>Estimated from last year</span>
+      </div>
+    </div>
+    <aside class="rail"><h3>Deadlines coming up</h3><ul class="up" id="upcoming"></ul></aside>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 0 10px}
+.bar input[type=search],.bar select{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;background:var(--bg);font-size:16px}
+.bar input[type=search]{flex:1 1 260px}
+.count{color:var(--mute);font-size:14px;padding:6px 0 10px}
+.rows{list-style:none;margin:0 0 56px;padding:0;border-top:1px solid var(--line)}
+.rows li{border-bottom:1px solid var(--line)}
+.row{width:100%;text-align:left;background:none;border:0;cursor:pointer;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,1.1fr);gap:16px;padding:16px 8px;align-items:start}
+.row:hover{background:var(--paper)}
+.row .nm{font-weight:600;line-height:1.35}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pill{font-size:12px;border-radius:999px;padding:2px 9px;background:color-mix(in srgb,var(--c) 16%,var(--bg));color:var(--ink);font-weight:500}
+.pill.k{--c:var(--mute)}
+.lab{display:block;font-size:12px;color:var(--mute)}
+.cell{font-size:14px}
+.st{font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;display:inline-block;margin-top:3px}
+.st.open{background:color-mix(in srgb,var(--env) 18%,var(--bg))}
+.st.soon{background:color-mix(in srgb,var(--io) 20%,var(--bg))}
+.st.gone{color:var(--mute);background:var(--paper)}
+@media(max-width:760px){.row{grid-template-columns:1fr 1fr;gap:10px 16px}.row>div:first-child{grid-column:1/-1}}
+</style>
+<section class="view wrap" id="v-browse" hidden>
+  <div class="intro"><div><h1>Browse everything</h1><p>Conferences, workshops, summer schools and NBER meetings. Filter by field, search by name or place, and sort by what matters to you.</p></div></div>
+  <div class="filters" id="listFilters"></div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search by name, place or organizer" aria-label="Search">
+    <select id="type" aria-label="Type"><option value="">All types</option></select>
+    <select id="sort" aria-label="Sort"><option value="deadline">Sort: next deadline</option><option value="date">Sort: event date</option><option value="name">Sort: A–Z</option></select>
+  </div>
+  <div class="count" id="count"></div>
+  <ul class="rows" id="rows"></ul>
+</section>
+
+<style>
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;padding:28px 0 64px}
+.about h1{font-size:clamp(30px,4vw,44px);margin-bottom:14px}
+.about h2{font-size:24px;margin:28px 0 8px}
+.about p,.about li{max-width:62ch}
+.about ul{padding-left:20px}
+.card{background:var(--paper);border-radius:14px;padding:24px}
+.card h2:first-child{margin-top:0}
+@media(max-width:860px){.about{grid-template-columns:1fr;gap:8px}}
+</style>
+<section class="view wrap" id="v-about" hidden>
+  <div class="about">
+    <div>
+      <h1>About this calendar</h1>
+      <p>Finding the right conferences in your field usually means a spreadsheet a senior student passed down, half out of date. This site keeps one curated list in the open, with the details you actually need: deadline, what to submit, fees and funding, and whether you can just apply.</p>
+      <h2>What gets listed</h2>
+      <p>Not every conference — only ones worth a researcher's time. An event is included when:</p>
+      <ul>
+        <li>a known body runs it: an association, NBER, CEPR, a research institute or a strong department;</li>
+        <li>it has a visible scientific committee or selective program, and past programs you can look at;</li>
+        <li>it is a PhD or early-career event hosted by a credible department.</li>
+      </ul>
+      <p>Profit-driven multi-field events, and events with fees but no visible review, are left out.</p>
+      <h2>How dates work</h2>
+      <p>Most conferences repeat every year at about the same time. When this year's call is not out yet, the site shows an estimate from last year's dates, drawn with a dashed outline and marked “est.”. Once the organizer posts the real dates, they replace the estimate. Always check the official page before you submit.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Fields covered</h2>
+        <p>Industrial organization, international trade, energy, and environmental &amp; resource economics, with a few public finance and general events that people in these fields attend. More fields will come with curators who know them.</p>
+        <h2>Suggest a conference</h2>
+        <p id="suggest">Know an event that belongs here, or spot a wrong date? Open an issue on the project's GitHub page with the name and link.</p>
+        <h2>Sources</h2>
+        <p>The first list was compiled from organizers' own pages and from a crowdsourced list kept by environmental economists. Each entry links to its official page.</p>
+        <p class="lab" id="updated"></p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.3)}
+dialog::backdrop{background:rgb(10 12 16/.45)}
+.dh{padding:22px 24px 16px;border-top:6px solid var(--c);display:flex;gap:12px;align-items:start}
+.dh h2{font-size:26px;flex:1}
+.x{border:0;background:var(--paper);border-radius:8px;min-width:44px;min-height:44px;cursor:pointer;font-size:20px}
+.facts{margin:0;padding:0 24px;display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px 14px;font-size:15px}
+.facts dt{color:var(--mute);font-size:13px;padding-top:2px}.facts dd{margin:0}
+.dnote{padding:14px 24px 0;margin:0;color:var(--mute);font-size:14px}
+.go{display:flex;gap:10px;padding:20px 24px 24px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600}
+@media(max-width:500px){.facts{grid-template-columns:1fr;gap:2px}.facts dd{margin-bottom:8px}}
+</style>
+<dialog id="dlg" aria-labelledby="dTitle"><div id="dBody"></div></dialog>
+
+<script>
+{
+const REPO_URL = ""; // e.g. "https://github.com/yourname/econ-conferences" — enables the "suggest" link
+const LAST_UPDATED = "December 2026";
+const FIELDS = [["IO","--io"],["Trade","--trade"],["Energy","--energy"],["Environment","--env"],["Public","--other"],["Development","--other"],["General","--other"]];
+const COLOR = Object.fromEntries(FIELDS.map(([f,c])=>[f,`var(${c})`]));
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const d = s => { const [y,m,dd] = s.split("-").map(Number); return new Date(y, m-1, dd||1); };
+const key = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+const now = new Date(); const TODAY = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const fmt = s => { const x = d(s); return `${MON[x.getMonth()]} ${x.getDate()}, ${x.getFullYear()}`; };
+const fmtRange = c => {
+  if (c.start) { const a = d(c.start), b = d(c.end || c.start);
+    if (key(a) === key(b)) return fmt(c.start);
+    return a.getMonth() === b.getMonth() ? `${MON[a.getMonth()]} ${a.getDate()}–${b.getDate()}, ${b.getFullYear()}` : `${MON[a.getMonth()]} ${a.getDate()} – ${MON[b.getMonth()]} ${b.getDate()}, ${b.getFullYear()}`; }
+  return c.dates_note || "TBA";
+};
+const daysTo = s => Math.round((d(s) - TODAY) / 864e5);
+const colorOf = c => COLOR[c.fields[0]] || "var(--other)";
+
+let store = {}; try { store = JSON.parse(localStorage.getItem("ecc") || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem("ecc", JSON.stringify(store)); } catch (e) {} };
+let on = new Set(store.on || FIELDS.map(f => f[0]));
+let showInv = store.showInv ?? true, showDl = store.showDl ?? true;
+let cur = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+let DATA = [];
+
+const visible = c => c.fields.some(f => on.has(f)) && (showInv || c.access !== "Invitation");
+
+function chips(el) {
+  const counts = f => DATA.filter(c => c.fields.includes(f)).length;
+  el.innerHTML = FIELDS.filter(([f]) => counts(f)).map(([f,c]) =>
+    `<button class="chip" style="--c:var(${c})" data-f="${f}" aria-pressed="${on.has(f)}"><span class="sw"></span>${f} <small>${counts(f)}</small></button>`).join("")
+    + `<span class="sep"></span><label class="tog"><input type="checkbox" data-t="inv" ${showInv?"checked":""}>Invitation-only</label>`
+    + (el.id === "calFilters" ? `<label class="tog"><input type="checkbox" data-t="dl" ${showDl?"checked":""}>Deadlines</label>` : "");
+}
+function onFilter(e) {
+  const b = e.target.closest("[data-f]"), t = e.target.closest("[data-t]");
+  if (b) { const f = b.dataset.f; on.has(f) ? on.delete(f) : on.add(f); if (!on.size) FIELDS.forEach(([x]) => on.add(x)); }
+  else if (t) { if (t.dataset.t === "inv") showInv = t.checked; else showDl = t.checked; }
+  else return;
+  store.on = [...on]; store.showInv = showInv; store.showDl = showDl; save(); renderAll();
+}
+
+function evBtn(c, kind, cls) {
+  const est = kind === "dl" ? c.deadline_est : !c.start;
+  const label = kind === "dl" ? `Deadline: ${c.name}` : c.name;
+  return `<button class="ev ${kind==="dl"?"dl":""} ${est?"est":""} ${cls||""}" style="--c:${colorOf(c)}" data-id="${esc(c.id)}" title="${esc(label)}" aria-label="${esc(label)}">${esc(c.name)}</button>`;
+}
+
+function renderCal() {
+  const y = cur.getFullYear(), m = cur.getMonth();
+  $("#mTitle").textContent = `${MONTHS[m]} ${y}`;
+  const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7;
+  const startD = new Date(y, m, 1 - off);
+  const cells = Math.ceil((off + new Date(y, m+1, 0).getDate()) / 7) * 7;
+  const vis = DATA.filter(visible);
+  let html = "";
+  for (let i = 0; i < cells; i++) {
+    const dt = new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + i), k = key(dt);
+    let evs = "";
+    for (const c of vis) {
+      if (c.start && k >= c.start && k <= (c.end || c.start)) evs += evBtn(c, "ev", k === c.start || dt.getDay() === 1 ? "" : "cont");
+      if (showDl && c.deadline === k) evs += evBtn(c, "dl");
+    }
+    html += `<div class="day ${dt.getMonth()!==m?"out":""} ${k===key(TODAY)?"today":""}"><span class="n">${dt.getDate()}</span>${evs}</div>`;
+  }
+  $("#grid").innerHTML = html;
+  const mk = `${y}-${String(m+1).padStart(2,"0")}`;
+  const fz = vis.filter(c => !c.start && c.month === mk);
+  $("#fuzzy").innerHTML = fz.length ? `<span>Expected this month, exact dates not out yet:</span>` + fz.map(c => evBtn(c, "ev")).join("") : "";
+  const inMonth = vis.flatMap(c => {
+    const out = [];
+    if (c.start && (c.start.slice(0,7) === mk || (c.end||"").slice(0,7) === mk)) out.push([c.start, evBtn(c,"ev")]);
+    if (!c.start && c.month === mk) out.push([mk+"-99", evBtn(c,"ev")]);
+    if (showDl && c.deadline && c.deadline.slice(0,7) === mk) out.push([c.deadline, evBtn(c,"dl")]);
+    return out; }).sort((a,b) => a[0] < b[0] ? -1 : 1);
+  $("#agenda").innerHTML = inMonth.length ? inMonth.map(([k,b]) => `<div style="display:grid;grid-template-columns:44px 1fr;gap:8px;padding:4px 0;font-size:13px"><span style="color:var(--mute)">${k.endsWith("99")?"TBA":MON[d(k).getMonth()]+" "+d(k).getDate()}</span>${b.replace('class="ev','style="font-size:13px" class="ev')}</div>`).join("") : `<p class="empty">Nothing this month for the fields you picked.</p>`;
+}
+
+function renderUpcoming() {
+  const up = DATA.filter(c => visible(c) && c.deadline && daysTo(c.deadline) >= 0).sort((a,b) => a.deadline < b.deadline ? -1 : 1).slice(0, 8);
+  $("#upcoming").innerHTML = up.length ? up.map(c => { const x = d(c.deadline), n = daysTo(c.deadline);
+    return `<li><button data-id="${esc(c.id)}"><span class="when ${c.deadline_est?"est":""}" style="--c:${colorOf(c)}"><small>${MON[x.getMonth()]}</small><b>${x.getDate()}</b></span><span><span class="t">${esc(c.name)}</span><span class="m">${n===0?"Today":n===1?"Tomorrow":`In ${n} days`}${c.deadline_est?" · est.":""} · ${esc(c.submit||"")}</span></span></button></li>`; }).join("")
+    : `<li class="empty">No upcoming deadlines for these fields.</li>`;
+}
+
+function status(c) {
+  if (!c.deadline) return "";
+  const n = daysTo(c.deadline);
+  if (n < 0) return `<span class="st gone">Passed</span>`;
+  if (n <= 30) return `<span class="st soon">${n===0?"Today":`${n} days left`}${c.deadline_est?" · est.":""}</span>`;
+  return `<span class="st open">${c.deadline_est?"Estimated":"Open"}</span>`;
+}
+
+function renderList() {
+  const q = $("#q").value.trim().toLowerCase(), ty = $("#type").value, so = $("#sort").value;
+  let rows = DATA.filter(c => visible(c) && (!ty || c.type === ty) && (!q || [c.name,c.location,c.notes,c.type,...c.fields,...(c.tags||[])].join(" ").toLowerCase().includes(q)));
+  const far = "9999";
+  const dk = c => c.deadline && daysTo(c.deadline) >= 0 ? c.deadline : far;
+  const ek = c => c.start || (c.month ? c.month + "-15" : far);
+  rows.sort(so === "name" ? (a,b) => a.name.localeCompare(b.name) : so === "date" ? (a,b) => ek(a).localeCompare(ek(b)) : (a,b) => dk(a).localeCompare(dk(b)) || ek(a).localeCompare(ek(b)));
+  $("#count").textContent = `${rows.length} of ${DATA.length} events`;
+  $("#rows").innerHTML = rows.map(c => `<li><button class="row" data-id="${esc(c.id)}">
+    <div><span class="nm">${esc(c.name)}</span><div class="pills">${c.fields.map(f=>`<span class="pill" style="--c:${COLOR[f]||"var(--other)"}">${esc(f)}</span>`).join("")}<span class="pill k">${esc(c.type)}</span>${c.access==="Invitation"?`<span class="pill k">Invitation only</span>`:""}</div></div>
+    <div class="cell"><span class="lab">Deadline</span>${esc(c.deadline ? (c.deadline_est?"~":"")+fmt(c.deadline) : (c.deadline_text||"—"))}<br>${status(c)}</div>
+    <div class="cell"><span class="lab">Event</span>${esc(fmtRange(c))}</div>
+    <div class="cell"><span class="lab">Where</span>${esc(c.location||"TBA")}</div></button></li>`).join("") || `<li class="empty">No events match. Try another field or clear the search.</li>`;
+}
+
+function openDlg(id) {
+  const c = DATA.find(x => x.id === id); if (!c) return;
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "";
+  $("#dBody").innerHTML = `<div class="dh" style="--c:${colorOf(c)}"><h2 id="dTitle">${esc(c.name)}</h2><button class="x" id="dx" aria-label="Close">×</button></div>
+    <dl class="facts">
+      ${row("Fields", `<span class="pills" style="margin:0">${[...c.fields,...(c.tags||[])].map(f=>`<span class="pill" style="--c:${COLOR[f]||"var(--other)"}">${esc(f)}</span>`).join("")}</span>`)}
+      ${row("Event dates", esc(c.start ? fmtRange(c) + (c.dates_note ? ` (${c.dates_note})` : "") : fmtRange(c)))}
+      ${row("Deadline", esc(c.deadline_text || (c.deadline ? fmt(c.deadline) : "TBA")) + " " + status(c))}
+      ${row("Location", esc(c.location))}
+      ${row("How to get in", esc(c.access))}
+      ${row("What to submit", esc(c.submit))}
+      ${row("Fees & funding", esc(c.funding))}
+      ${row("Type", esc(c.type))}
+    </dl>
+    ${c.notes ? `<p class="dnote">${esc(c.notes)}</p>` : ""}
+    <div class="go">${c.url ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Official page ↗</a>` : `<span class="lab">No official link yet.</span>`}</div>`;
+  const dlg = $("#dlg"); if (!dlg.open) dlg.showModal();
+  $("#dx").onclick = () => dlg.close();
+}
+
+function renderAll() { chips($("#calFilters")); chips($("#listFilters")); renderCal(); renderUpcoming(); renderList(); }
+
+function route() {
+  const v = ["calendar","browse","about"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "calendar";
+  document.querySelectorAll(".view").forEach(s => s.hidden = s.id !== "v-" + v);
+  document.querySelectorAll("nav a").forEach(a => a.dataset.v === v ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-id]"); if (b) { openDlg(b.dataset.id); return; }
+  if (e.target.id === "dlg") $("#dlg").close();
+});
+$("#calFilters").addEventListener("click", onFilter); $("#listFilters").addEventListener("click", onFilter);
+$("#calFilters").addEventListener("change", onFilter); $("#listFilters").addEventListener("change", onFilter);
+$("#prev").onclick = () => { cur = new Date(cur.getFullYear(), cur.getMonth()-1, 1); renderCal(); };
+$("#next").onclick = () => { cur = new Date(cur.getFullYear(), cur.getMonth()+1, 1); renderCal(); };
+$("#today").onclick = () => { cur = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1); renderCal(); };
+document.addEventListener("keydown", e => { if ($("#dlg").open || location.hash.slice(1) === "browse" || e.target.matches("input,select")) return;
+  if (e.key === "ArrowLeft") $("#prev").click(); if (e.key === "ArrowRight") $("#next").click(); });
+$("#q").addEventListener("input", renderList); $("#type").addEventListener("change", renderList); $("#sort").addEventListener("change", renderList);
+window.addEventListener("hashchange", route);
+$("#updated").textContent = `List last reviewed: ${LAST_UPDATED}.`;
+if (REPO_URL) $("#suggest").innerHTML = `Know an event that belongs here, or spot a wrong date? <a href="${esc(REPO_URL)}/issues/new" target="_blank" rel="noopener">Open an issue on GitHub</a> with the name and link.`;
+route();
+
+fetch("conferences.json").then(r => r.json()).then(data => {
+  DATA = data;
+  $("#type").innerHTML += [...new Set(DATA.map(c => c.type))].sort().map(t => `<option>${esc(t)}</option>`).join("");
+  renderAll();
+}).catch(() => { $("#grid").innerHTML = `<p class="empty" style="grid-column:1/-1">Could not load conferences.json.</p>`; });
+}
+</script>
+</body>
+</html>
