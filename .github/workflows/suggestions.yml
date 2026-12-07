@@ -1,0 +1,33 @@
+name: Turn suggestions into pull requests
+
+on:
+  schedule:
+    - cron: "43 13 * * 1,4"   # Mondays and Thursdays, 13:43 UTC
+  workflow_dispatch:           # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  suggestions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install requests beautifulsoup4 anthropic
+
+      - name: Read new suggestion issues and open a pull request for each
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAX_ISSUES: ${{ vars.MAX_ISSUES }}
+        run: python scripts/suggestions.py
