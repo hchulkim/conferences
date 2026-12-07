@@ -1,0 +1,39 @@
+name: Weekly conference check
+
+on:
+  schedule:
+    - cron: "17 13 * * 1"   # every Monday, 13:17 UTC
+  workflow_dispatch:         # adds a "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install requests beautifulsoup4
+
+      - name: Roll forward finished events and check conference pages
+        run: python scripts/update.py
+
+      - name: Open a pull request with what changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: weekly-update
+          delete-branch: true
+          add-paths: |
+            conferences.json
+            snapshots/**
+          commit-message: Weekly conference check
+          title: Weekly conference check
+          body-path: report.md
+          labels: weekly-check
