@@ -92,6 +92,13 @@ nav a[aria-current=page]{color:var(--ink);background:var(--paper)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .lg{width:22px;height:12px;border-radius:3px;display:inline-block}
 .agenda{display:none}
+.ag{display:grid;grid-template-columns:34px 14px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 14px;cursor:pointer;min-height:52px}
+.ag:first-child{border-top:0}
+.agd{font-family:Newsreader,Georgia,serif;font-size:20px;font-weight:600;text-align:center;color:var(--ink)}
+.agm{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.ag.dl .agm{transform:rotate(45deg) scale(.8);border-radius:2px;background:none;box-shadow:inset 0 0 0 2.5px var(--c)}
+.agt b{display:block;font-size:15px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agt small{font-size:13px;color:var(--mute)}
 .rail h3{font-size:22px;margin:4px 0 12px}
 .up{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .up button{width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px 10px;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start}
@@ -110,7 +117,16 @@ nav a[aria-current=page]{color:var(--ink);background:var(--paper)}
  .day .ev.est{background:transparent;outline:1.5px dashed var(--c);height:6px}
  .day .ev.dl::before{display:none}
  .day .ev.cont{background:var(--c)}
- .agenda{display:block;border-top:1px solid var(--line);padding:6px 8px}
+ .agenda{display:block;border-top:1px solid var(--line);padding:4px 0}
+ .top{position:static}
+ .top .wrap{min-height:0;padding-top:10px;padding-bottom:4px;gap:4px}
+ .brand{font-size:19px}
+ nav{width:100%}nav a{flex:1;justify-content:center;padding:8px}
+ .intro{padding-top:16px}.intro p{font-size:15px}
+ .calhead{padding:10px 12px}.nb{min-width:40px;min-height:40px}
+ .fuzzy{display:none}
+ .day .n{font-size:12px}
+ .legend{gap:8px 14px}
  .calhead h2{font-size:22px}
 }
 </style>
@@ -138,7 +154,11 @@ nav a[aria-current=page]{color:var(--ink);background:var(--paper)}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 0 10px}
 .bar input[type=search],.bar select{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;background:var(--bg);font-size:16px}
 .bar input[type=search]{flex:1 1 260px}
-.count{color:var(--mute);font-size:14px;padding:6px 0 10px}
+.count{color:var(--mute);font-size:14px;padding:6px 0 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.exp{display:flex;flex-wrap:wrap;gap:8px}
+.exp button{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink)}
+.exp button:hover{background:var(--paper)}
+.expnote{font-size:13px;color:var(--mute);width:100%}.expnote:empty{display:none}
 .rows{list-style:none;margin:0 0 56px;padding:0;border-top:1px solid var(--line)}
 .rows li{border-bottom:1px solid var(--line)}
 .row{width:100%;text-align:left;background:none;border:0;cursor:pointer;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,1.1fr);gap:16px;padding:16px 8px;align-items:start}
@@ -162,8 +182,11 @@ nav a[aria-current=page]{color:var(--ink);background:var(--paper)}
     <input type="search" id="q" placeholder="Search by name, place or organizer" aria-label="Search">
     <select id="type" aria-label="Type"><option value="">All types</option></select>
     <select id="sort" aria-label="Sort"><option value="deadline">Sort: next deadline</option><option value="date">Sort: event date</option><option value="name">Sort: A–Z</option></select>
+    <label class="tog"><input type="checkbox" id="upOnly">Upcoming deadlines only</label>
   </div>
-  <div class="count" id="count"></div>
+  <div class="count"><span id="count"></span>
+    <span class="exp"><button id="csv" title="Spreadsheet of the events shown">Download CSV</button><button id="ics" title="Event dates and deadlines of the events shown, for Google, Apple or Outlook Calendar">Add to calendar (.ics)</button></span>
+    <span class="expnote" id="expnote"></span></div>
   <ul class="rows" id="rows"></ul>
 </section>
 
@@ -297,13 +320,19 @@ function renderCal() {
   const mk = `${y}-${String(m+1).padStart(2,"0")}`;
   const fz = vis.filter(c => !c.start && c.month === mk);
   $("#fuzzy").innerHTML = fz.length ? `<span>Expected this month, exact dates not out yet:</span>` + fz.map(c => evBtn(c, "ev")).join("") : "";
+  const row = (k, c, dl) => {
+    const est = dl ? c.deadline_est : !c.start;
+    const day = k.endsWith("99") ? "TBA" : String(d(k).getDate());
+    const what = dl ? "Deadline" : c.start ? (c.end && c.end !== c.start ? `Event · ${fmtRange(c).replace(/, \d{4}$/, "")}` : "Event") : "Event · dates TBA";
+    return [k, `<button class="ag ${dl?"dl":""}" style="--c:${colorOf(c)}" data-id="${esc(c.id)}"><span class="agd">${day}</span><span class="agm"></span><span class="agt"><b>${esc(c.name)}</b><small>${what}${est?" · est.":""}</small></span></button>`];
+  };
   const inMonth = vis.flatMap(c => {
     const out = [];
-    if (c.start && (c.start.slice(0,7) === mk || (c.end||"").slice(0,7) === mk)) out.push([c.start, evBtn(c,"ev")]);
-    if (!c.start && c.month === mk) out.push([mk+"-99", evBtn(c,"ev")]);
-    if (showDl && c.deadline && c.deadline.slice(0,7) === mk) out.push([c.deadline, evBtn(c,"dl")]);
+    if (c.start && (c.start.slice(0,7) === mk || (c.end||"").slice(0,7) === mk)) out.push(row(c.start.slice(0,7) === mk ? c.start : mk + "-01", c, false));
+    if (!c.start && c.month === mk) out.push(row(mk + "-99", c, false));
+    if (showDl && c.deadline && c.deadline.slice(0,7) === mk) out.push(row(c.deadline, c, true));
     return out; }).sort((a,b) => a[0] < b[0] ? -1 : 1);
-  $("#agenda").innerHTML = inMonth.length ? inMonth.map(([k,b]) => `<div style="display:grid;grid-template-columns:44px 1fr;gap:8px;padding:4px 0;font-size:13px"><span style="color:var(--mute)">${k.endsWith("99")?"TBA":MON[d(k).getMonth()]+" "+d(k).getDate()}</span>${b.replace('class="ev','style="font-size:13px" class="ev')}</div>`).join("") : `<p class="empty">Nothing this month for the fields you picked.</p>`;
+  $("#agenda").innerHTML = inMonth.length ? inMonth.map(r => r[1]).join("") : `<p class="empty">Nothing this month for the fields you picked.</p>`;
 }
 
 function renderUpcoming() {
@@ -321,19 +350,57 @@ function status(c) {
   return `<span class="st open">${c.deadline_est?"Estimated":"Open"}</span>`;
 }
 
-function renderList() {
+function listRows() {
   const q = $("#q").value.trim().toLowerCase(), ty = $("#type").value, so = $("#sort").value;
-  let rows = DATA.filter(c => visible(c) && (!ty || c.type === ty) && (!q || [c.name,c.location,c.notes,c.type,...c.fields,...(c.tags||[])].join(" ").toLowerCase().includes(q)));
+  const up = $("#upOnly").checked;
+  let rows = DATA.filter(c => visible(c) && (!ty || c.type === ty) && (!up || (c.deadline && daysTo(c.deadline) >= 0)) && (!q || [c.name,c.location,c.notes,c.type,...c.fields,...(c.tags||[])].join(" ").toLowerCase().includes(q)));
   const far = "9999";
   const dk = c => c.deadline && daysTo(c.deadline) >= 0 ? c.deadline : far;
   const ek = c => c.start || (c.month ? c.month + "-15" : far);
   rows.sort(so === "name" ? (a,b) => a.name.localeCompare(b.name) : so === "date" ? (a,b) => ek(a).localeCompare(ek(b)) : (a,b) => dk(a).localeCompare(dk(b)) || ek(a).localeCompare(ek(b)));
+  return rows;
+}
+
+function renderList() {
+  const rows = listRows();
   $("#count").textContent = `${rows.length} of ${DATA.length} events`;
   $("#rows").innerHTML = rows.map(c => `<li><button class="row" data-id="${esc(c.id)}">
     <div><span class="nm">${esc(c.name)}</span><div class="pills">${c.fields.map(f=>`<span class="pill" style="--c:${COLOR[f]||"var(--other)"}">${esc(f)}</span>`).join("")}<span class="pill k">${esc(c.type)}</span>${c.access==="Invitation"?`<span class="pill k">Invitation only</span>`:""}</div></div>
     <div class="cell"><span class="lab">Deadline</span>${esc(c.deadline ? (c.deadline_est?"~":"")+fmt(c.deadline) : (c.deadline_text||"—"))}<br>${status(c)}</div>
     <div class="cell"><span class="lab">Event</span>${esc(fmtRange(c))}</div>
     <div class="cell"><span class="lab">Where</span>${esc(c.location||"TBA")}</div></button></li>`).join("") || `<li class="empty">No events match. Try another field or clear the search.</li>`;
+}
+
+function download(name, text, type) {
+  try {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], {type}));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    let framed = true; try { framed = window.self !== window.top; } catch (e) {}
+    $("#expnote").textContent = framed ? `If ${name} didn't download, this preview blocks downloads; it works on the live site.` : `Downloaded ${name}.`;
+  } catch (e) { $("#expnote").textContent = "Downloads are blocked here; try the live site."; }
+}
+function exportCSV() {
+  const cols = [["Name","name"],["Fields",c=>c.fields.join("; ")],["Type","type"],["How to get in","access"],["Start","start"],["End","end"],["Dates note","dates_note"],["Deadline","deadline"],["Deadline estimated",c=>c.deadline_est?"yes":""],["Deadline note","deadline_text"],["Location","location"],["What to submit","submit"],["Fees and funding","funding"],["Notes","notes"],["Official page","url"]];
+  const cell = v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v; };
+  const lines = [cols.map(c => c[0]).join(","), ...listRows().map(c => cols.map(([,k]) => cell(typeof k === "function" ? k(c) : c[k])).join(","))];
+  download("econ-conferences.csv", "\ufeff" + lines.join("\r\n"), "text/csv;charset=utf-8");
+}
+function exportICS() {
+  const ymd = s => s.replace(/-/g, "");
+  const next = s => { const x = d(s); x.setDate(x.getDate() + 1); return key(x).replace(/-/g, ""); };
+  const txt = v => String(v ?? "").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  const fold = l => l.length <= 74 ? l : l.match(/.{1,74}/g).join("\r\n ");
+  const stamp = new Date().toISOString().replace(/[-:]/g,"").slice(0,15) + "Z";
+  const ev = [];
+  for (const c of listRows()) {
+    const desc = [c.deadline_text && "Deadline: " + c.deadline_text, c.submit && "Submit: " + c.submit, c.access, c.funding, c.notes, c.url].filter(Boolean).join("\n");
+    const one = (uid, title, a, b) => ev.push("BEGIN:VEVENT", `UID:${uid}@econ-conference-calendar`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(a)}`, `DTEND;VALUE=DATE:${next(b)}`, fold(`SUMMARY:${txt(title)}`), fold(`DESCRIPTION:${txt(desc)}`), ...(c.location ? [fold(`LOCATION:${txt(c.location)}`)] : []), ...(c.url ? [fold(`URL:${c.url}`)] : []), "END:VEVENT");
+    if (c.start) one(c.id + "-event", c.name, c.start, c.end || c.start);
+    if (c.deadline && daysTo(c.deadline) >= 0) one(c.id + "-deadline", `Deadline: ${c.name}${c.deadline_est ? " (est.)" : ""}`, c.deadline, c.deadline);
+  }
+  if (!ev.length) { $("#expnote").textContent = "None of the events shown has dates to put in a calendar yet."; return; }
+  download("econ-conferences.ics", ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Econ Conference Calendar//EN","CALSCALE:GREGORIAN","X-WR-CALNAME:Econ conferences", ...ev, "END:VCALENDAR"].join("\r\n") + "\r\n", "text/calendar;charset=utf-8");
 }
 
 function openDlg(id) {
@@ -376,6 +443,7 @@ $("#today").onclick = () => { cur = new Date(TODAY.getFullYear(), TODAY.getMonth
 document.addEventListener("keydown", e => { if ($("#dlg").open || location.hash.slice(1) === "browse" || e.target.matches("input,select")) return;
   if (e.key === "ArrowLeft") $("#prev").click(); if (e.key === "ArrowRight") $("#next").click(); });
 $("#q").addEventListener("input", renderList); $("#type").addEventListener("change", renderList); $("#sort").addEventListener("change", renderList);
+$("#upOnly").addEventListener("change", renderList); $("#csv").onclick = exportCSV; $("#ics").onclick = exportICS;
 window.addEventListener("hashchange", route);
 $("#updated").textContent = `List last reviewed: ${LAST_UPDATED}.`;
 if (REPO_URL) $("#suggest").innerHTML = `Know an event that belongs here, or spot a wrong date? <a href="${esc(REPO_URL)}/issues/new?template=suggest-conference.yml" target="_blank" rel="noopener">Open an issue on GitHub</a> with the name and link.`;
