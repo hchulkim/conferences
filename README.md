@@ -38,3 +38,20 @@ Each event is one object in `conferences.json`:
 | `location`, `submit`, `funding`, `notes`, `url` | no | Shown in the event's details |
 
 When the organizer posts the real dates, replace the estimate and remove `deadline_est`.
+
+For an event that does not happen every year, add `"every": 2` (or 4) so its estimates jump the right number of years.
+
+## Weekly automatic check
+
+Every Monday, `.github/workflows/weekly-update.yml` runs `scripts/update.py`, which:
+
+1. **Rolls forward** events that are over: their entry becomes next year's edition, with dates and deadline estimated from this year's (drawn dashed on the site).
+2. **Watches each official page**: it keeps the lines that mention dates, deadlines or calls for papers in `snapshots/<id>.txt`. When a page changes, that file changes.
+
+If anything changed, it opens one pull request called "Weekly conference check". Its description lists what rolled forward and which pages changed, and the "Files changed" tab shows the changed lines of each page. If a page now shows real dates, edit `conferences.json` in that pull request, then merge. The site updates a minute after you merge. Nothing goes live without your approval.
+
+The first run only saves a snapshot of every page, so it has nothing to compare yet. To run it without waiting for Monday: Actions tab → Weekly conference check → Run workflow.
+
+Some sites block automatic visits; they are listed under "Could not read" in the pull request, so check those by hand now and then.
+
+To test the roll-forward on your own computer, without fetching pages: `TODAY=2027-08-01 python3 scripts/update.py --no-fetch` (then discard the changes).

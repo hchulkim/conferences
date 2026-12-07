@@ -225,7 +225,7 @@ dialog::backdrop{background:rgb(10 12 16/.45)}
 
 <script>
 {
-const REPO_URL = ""; // e.g. "https://github.com/yourname/econ-conferences" — enables the "suggest" link
+const REPO_URL = "https://github.com/hchulkim/conferences";
 const LAST_UPDATED = "December 2026";
 const FIELDS = [["IO","--io"],["Trade","--trade"],["Energy","--energy"],["Environment","--env"],["Public","--other"],["Development","--other"],["General","--other"]];
 const COLOR = Object.fromEntries(FIELDS.map(([f,c])=>[f,`var(${c})`]));
@@ -378,7 +378,7 @@ document.addEventListener("keydown", e => { if ($("#dlg").open || location.hash.
 $("#q").addEventListener("input", renderList); $("#type").addEventListener("change", renderList); $("#sort").addEventListener("change", renderList);
 window.addEventListener("hashchange", route);
 $("#updated").textContent = `List last reviewed: ${LAST_UPDATED}.`;
-if (REPO_URL) $("#suggest").innerHTML = `Know an event that belongs here, or spot a wrong date? <a href="${esc(REPO_URL)}/issues/new" target="_blank" rel="noopener">Open an issue on GitHub</a> with the name and link.`;
+if (REPO_URL) $("#suggest").innerHTML = `Know an event that belongs here, or spot a wrong date? <a href="${esc(REPO_URL)}/issues/new?template=suggest-conference.yml" target="_blank" rel="noopener">Open an issue on GitHub</a> with the name and link.`;
 route();
 
 fetch("conferences.json").then(r => r.json()).then(data => {
