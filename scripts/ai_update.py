@@ -36,9 +36,9 @@ SCHEMA = """Reply with one JSON object and nothing else:
  "url": "...",                    // the page the details come from
  "start": "YYYY-MM-DD" or null, "end": "YYYY-MM-DD" or null,
  "deadline": "YYYY-MM-DD" or null, // the submission deadline (paper or abstract), not registration
- "location": "..." or null,
- "submit": "..." or null,          // e.g. "Full paper", "Abstract (500 words)"
- "funding": "..." or null,         // fees, travel grants, accommodation
+ "location": "..." or null,        // concise: "Institution, City, Country" or "City, State, USA" (no street addresses)
+ "submit": "..." or null,          // brief, e.g. "Paper", "Abstract", "Paper or extended abstract" (not post-acceptance instructions)
+ "funding": "..." or null,         // concise note on fees, discounts or grants; null if nothing notable is stated
  "evidence": ["...", "..."],      // short exact quotes, copied character for character from the page, that show each date
  "confidence": "high" | "medium" | "low"}
 Only report dates that the page states for that edition. Never guess or carry dates over from another year."""
@@ -56,7 +56,13 @@ def target_year(c, now):
 
 
 def needs_info(c):
-    return not c.get("deadline") or c.get("deadline_est") or not c.get("start")
+    if c.get("every", 1) > 1 and not c.get("start") and not c.get("month") and not c.get("deadline"):
+        return False
+    no_dl = c.get("deadline_text") in ("Passed", "—") or c.get("submit") == "—" or (
+        c.get("access") == "Invitation" and not c.get("deadline") and not c.get("deadline_text")
+    )
+    need_dl = (not c.get("deadline") and not no_dl) or bool(c.get("deadline_est"))
+    return not c.get("start") or need_dl
 
 
 def ask(client, prompt, search=False):
@@ -72,10 +78,21 @@ def ask(client, prompt, search=False):
 
 
 def verified(ans, page_text):
-    """Every quote must be on the page, and every date must match a quote."""
+    """Every quote must be on the page, and each reported date's day number must appear in a quote."""
     page = norm(page_text)
     quotes = [q for q in ans.get("evidence") or [] if isinstance(q, str) and len(q.strip()) >= 6]
-    return bool(quotes) and all(norm(q) in page for q in quotes)
+    if not quotes or not all(norm(q) in page for q in quotes):
+        return False
+    joined = " " + norm(" ".join(quotes)) + " "
+    for k in ("start", "deadline"):
+        if ans.get(k):
+            try:
+                day = dt.date.fromisoformat(ans[k]).day
+            except ValueError:
+                return False
+            if not re.search(rf"\b0?{day}(?:st|nd|rd|th)?\b", joined):
+                return False
+    return True
 
 
 def sane(ans, c, now):
@@ -128,8 +145,14 @@ def main():
 
     client = anthropic.Anthropic()
     now = today()
-    data = json.load(open(DATA, encoding="utf-8"))
-    status = json.load(open(os.path.join(CACHE, "status.json"))) if os.path.exists(os.path.join(CACHE, "status.json")) else {"changed": [], "failed": []}
+    with open(DATA, encoding="utf-8") as f:
+        data = json.load(f)
+    status_path = os.path.join(CACHE, "status.json")
+    if os.path.exists(status_path):
+        with open(status_path, encoding="utf-8") as f:
+            status = json.load(f)
+    else:
+        status = {"changed": [], "failed": []}
     filled, review, nothing = [], [], []
     reads = finds = 0
 
@@ -145,7 +168,8 @@ def main():
         if not os.path.exists(cached) or not (c["id"] in status["changed"] or stale):
             continue
         reads += 1
-        page_text = open(cached, encoding="utf-8").read()[:60000]
+        with open(cached, encoding="utf-8") as f:
+            page_text = f.read()[:60000]
         current = {k: c.get(k) for k in ("name", "start", "end", "month", "deadline", "deadline_est", "location", "url")}
         try:
             ans = ask(client, f"This is the text of the official page of an economics conference.\nConference: {c['name']}\nWhat we have now: {json.dumps(current)}\nToday is {now.isoformat()}. We want the {target_year(c, now)} edition (or the next upcoming one).\n\n{SCHEMA}\n\nPAGE TEXT ({c['url']}):\n{page_text}")
@@ -217,7 +241,10 @@ def main():
         parts += ["<details><summary>Checked, nothing new yet</summary>", "", *nothing, "", "</details>", ""]
     parts.append(f"_AI step: {reads} pages read, {finds} web searches, model {MODEL}._\n")
     rp = os.path.join(ROOT, "report.md")
-    old = open(rp, encoding="utf-8").read() if os.path.exists(rp) else ""
+    old = ""
+    if os.path.exists(rp):
+        with open(rp, encoding="utf-8") as f:
+            old = f.read()
     head, _, rest = old.partition("\n")
     with open(rp, "w", encoding="utf-8") as f:
         f.write(head + "\n\n" + "\n".join(parts) + "\n" + rest)

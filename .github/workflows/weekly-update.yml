@@ -9,6 +9,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: weekly-update
+  cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest

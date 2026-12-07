@@ -10,6 +10,10 @@ permissions:
   pull-requests: write
   issues: write
 
+concurrency:
+  group: suggestions
+  cancel-in-progress: false
+
 jobs:
   suggestions:
     runs-on: ubuntu-latest

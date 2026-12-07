@@ -93,7 +93,7 @@ def page_lines(url):
 
     r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0 (econ-conference-calendar weekly check)"})
     r.raise_for_status()
-    if "html" not in r.headers.get("content-type", "html"):
+    if "html" not in r.headers.get("content-type", "html").lower():
         raise ValueError(f"not a web page ({r.headers.get('content-type')})")
     soup = BeautifulSoup(r.text, "html.parser")
     for t in soup(["script", "style", "noscript", "svg", "nav", "footer"]):
@@ -111,7 +111,8 @@ def page_lines(url):
 
 def main():
     now = today()
-    data = json.load(open(DATA, encoding="utf-8"))
+    with open(DATA, encoding="utf-8") as f:
+        data = json.load(f)
     os.makedirs(SNAP, exist_ok=True)
     rolled, changed, new, failed = [], [], [], []
 
@@ -137,7 +138,10 @@ def main():
             with open(os.path.join(cache, f"{c['id']}.txt"), "w", encoding="utf-8") as f:
                 f.write(full)
             text = "\n".join(lines) + "\n"
-            old = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+            old = None
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    old = f.read()
             if old == text:
                 continue
             with open(path, "w", encoding="utf-8") as f:

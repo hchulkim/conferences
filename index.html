@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Econ Conference Calendar</title>
+<meta name="description" content="A curated calendar of conferences, workshops, and summer schools in IO, trade, energy, and environmental economics.">
 <meta name="claude:search" content="A curated calendar of economics conferences, workshops and summer schools in industrial organization, trade, energy and environmental economics. Visitors browse a month-by-month wall-planner calendar of event dates and submission deadlines, click an event for details and links, and filter a searchable list by field. Similar to a conference deadlines tracker or academic events planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -146,7 +147,7 @@ nav a[aria-current=page]{color:var(--ink);background:var(--paper)}
         <span><i class="lg" style="outline:1.5px dashed var(--trade);outline-offset:-1.5px"></i>Estimated from last year</span>
       </div>
     </div>
-    <aside class="rail"><h3>Deadlines coming up</h3><ul class="up" id="upcoming"></ul></aside>
+    <aside class="rail"><h3>Upcoming deadlines</h3><ul class="up" id="upcoming"></ul></aside>
   </div>
 </section>
 
@@ -206,10 +207,10 @@ nav a[aria-current=page]{color:var(--ink);background:var(--paper)}
       <h1>About this calendar</h1>
       <p>Finding the right conferences in your field usually means a spreadsheet a senior student passed down, half out of date. This site keeps one curated list in the open, with the details you actually need: deadline, what to submit, fees and funding, and whether you can just apply.</p>
       <h2>What gets listed</h2>
-      <p>Not every conference is in this website. An event is included when:</p>
+      <p>Not every conference is listed here. An event is included when:</p>
       <ul>
         <li>a known body runs it: an association, NBER, CEPR, a research institute or a strong department;</li>
-        <li>it has a visible scientific committee or selective program, and past programs you can look at;</li>
+        <li>it has a visible scientific committee or selective program, and past programs you can look at; or</li>
         <li>it is a PhD or early-career event hosted by a credible department.</li>
       </ul>
       <h2>How dates work</h2>
@@ -262,6 +263,7 @@ const fmt = s => { const x = d(s); return `${MON[x.getMonth()]} ${x.getDate()}, 
 const fmtRange = c => {
   if (c.start) { const a = d(c.start), b = d(c.end || c.start);
     if (key(a) === key(b)) return fmt(c.start);
+    if (a.getFullYear() !== b.getFullYear()) return `${fmt(c.start)} – ${fmt(c.end)}`;
     return a.getMonth() === b.getMonth() ? `${MON[a.getMonth()]} ${a.getDate()}–${b.getDate()}, ${b.getFullYear()}` : `${MON[a.getMonth()]} ${a.getDate()} – ${MON[b.getMonth()]} ${b.getDate()}, ${b.getFullYear()}`; }
   return c.dates_note || "TBA";
 };
@@ -318,7 +320,7 @@ function renderCal() {
   $("#grid").innerHTML = html;
   const mk = `${y}-${String(m+1).padStart(2,"0")}`;
   const fz = vis.filter(c => !c.start && c.month === mk);
-  $("#fuzzy").innerHTML = fz.length ? `<span>Expected this month, exact dates not out yet:</span>` + fz.map(c => evBtn(c, "ev")).join("") : "";
+  $("#fuzzy").innerHTML = fz.length ? `<span>Expected this month (exact dates TBA):</span>` + fz.map(c => evBtn(c, "ev")).join("") : "";
   const row = (k, c, dl) => {
     const est = dl ? c.deadline_est : !c.start;
     const day = k.endsWith("99") ? "TBA" : String(d(k).getDate());
@@ -331,13 +333,14 @@ function renderCal() {
     if (!c.start && c.month === mk) out.push(row(mk + "-99", c, false));
     if (showDl && c.deadline && c.deadline.slice(0,7) === mk) out.push(row(c.deadline, c, true));
     return out; }).sort((a,b) => a[0] < b[0] ? -1 : 1);
-  $("#agenda").innerHTML = inMonth.length ? inMonth.map(r => r[1]).join("") : `<p class="empty">Nothing this month for the fields you picked.</p>`;
+  $("#agenda").innerHTML = inMonth.length ? inMonth.map(r => r[1]).join("") : `<p class="empty">No events or deadlines this month for the selected fields.</p>`;
 }
 
 function renderUpcoming() {
   const up = DATA.filter(c => visible(c) && c.deadline && daysTo(c.deadline) >= 0).sort((a,b) => a.deadline < b.deadline ? -1 : 1).slice(0, 8);
   $("#upcoming").innerHTML = up.length ? up.map(c => { const x = d(c.deadline), n = daysTo(c.deadline);
-    return `<li><button data-id="${esc(c.id)}"><span class="when ${c.deadline_est?"est":""}" style="--c:${colorOf(c)}"><small>${MON[x.getMonth()]}</small><b>${x.getDate()}</b></span><span><span class="t">${esc(c.name)}</span><span class="m">${n===0?"Today":n===1?"Tomorrow":`In ${n} days`}${c.deadline_est?" · est.":""} · ${esc(c.submit||"")}</span></span></button></li>`; }).join("")
+    const sub = c.submit && c.submit !== "—" && c.submit !== "TBA" ? ` · ${esc(c.submit)}` : "";
+    return `<li><button data-id="${esc(c.id)}"><span class="when ${c.deadline_est?"est":""}" style="--c:${colorOf(c)}"><small>${MON[x.getMonth()]}</small><b>${x.getDate()}</b></span><span><span class="t">${esc(c.name)}</span><span class="m">${n===0?"Today":n===1?"Tomorrow":`In ${n} days`}${c.deadline_est?" · est.":""}${sub}</span></span></button></li>`; }).join("")
     : `<li class="empty">No upcoming deadlines for these fields.</li>`;
 }
 
@@ -352,7 +355,7 @@ function status(c) {
 function listRows() {
   const q = $("#q").value.trim().toLowerCase(), ty = $("#type").value, so = $("#sort").value;
   const up = $("#upOnly").checked;
-  let rows = DATA.filter(c => visible(c) && (!ty || c.type === ty) && (!up || (c.deadline && daysTo(c.deadline) >= 0)) && (!q || [c.name,c.location,c.notes,c.type,...c.fields,...(c.tags||[])].join(" ").toLowerCase().includes(q)));
+  let rows = DATA.filter(c => visible(c) && (!ty || c.type === ty) && (!up || (c.deadline && daysTo(c.deadline) >= 0)) && (!q || [c.id,c.name,c.location,c.submit,c.notes,c.type,...c.fields,...(c.tags||[])].join(" ").toLowerCase().includes(q)));
   const far = "9999";
   const dk = c => c.deadline && daysTo(c.deadline) >= 0 ? c.deadline : far;
   const ek = c => c.start || (c.month ? c.month + "-15" : far);
@@ -380,7 +383,7 @@ function download(name, text, type) {
   } catch (e) { $("#expnote").textContent = "Downloads are blocked here; try the live site."; }
 }
 function exportCSV() {
-  const cols = [["Name","name"],["Fields",c=>c.fields.join("; ")],["Type","type"],["How to get in","access"],["Start","start"],["End","end"],["Dates note","dates_note"],["Deadline","deadline"],["Deadline estimated",c=>c.deadline_est?"yes":""],["Deadline note","deadline_text"],["Location","location"],["What to submit","submit"],["Fees and funding","funding"],["Notes","notes"],["Official page","url"]];
+  const cols = [["Name","name"],["Fields",c=>c.fields.join("; ")],["Type","type"],["Access","access"],["Start","start"],["End","end"],["Dates note","dates_note"],["Deadline","deadline"],["Deadline estimated",c=>c.deadline_est?"yes":""],["Deadline note","deadline_text"],["Location","location"],["What to submit","submit"],["Fees and funding","funding"],["Notes","notes"],["Official page","url"]];
   const cell = v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v; };
   const lines = [cols.map(c => c[0]).join(","), ...listRows().map(c => cols.map(([,k]) => cell(typeof k === "function" ? k(c) : c[k])).join(","))];
   download("econ-conferences.csv", "\ufeff" + lines.join("\r\n"), "text/csv;charset=utf-8");
@@ -398,7 +401,7 @@ function exportICS() {
     if (c.start) one(c.id + "-event", c.name, c.start, c.end || c.start);
     if (c.deadline && daysTo(c.deadline) >= 0) one(c.id + "-deadline", `Deadline: ${c.name}${c.deadline_est ? " (est.)" : ""}`, c.deadline, c.deadline);
   }
-  if (!ev.length) { $("#expnote").textContent = "None of the events shown has dates to put in a calendar yet."; return; }
+  if (!ev.length) { $("#expnote").textContent = "None of the shown events have confirmed dates to export yet."; return; }
   download("econ-conferences.ics", ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Econ Conference Calendar//EN","CALSCALE:GREGORIAN","X-WR-CALNAME:Econ conferences", ...ev, "END:VCALENDAR"].join("\r\n") + "\r\n", "text/calendar;charset=utf-8");
 }
 
@@ -409,9 +412,9 @@ function openDlg(id) {
     <dl class="facts">
       ${row("Fields", `<span class="pills" style="margin:0">${[...c.fields,...(c.tags||[])].map(f=>`<span class="pill" style="--c:${COLOR[f]||"var(--other)"}">${esc(f)}</span>`).join("")}</span>`)}
       ${row("Event dates", esc(c.start ? fmtRange(c) + (c.dates_note ? ` (${c.dates_note})` : "") : fmtRange(c)))}
-      ${row("Deadline", esc(c.deadline_text || (c.deadline ? fmt(c.deadline) : "TBA")) + " " + status(c))}
+      ${row("Deadline", esc(c.deadline_text || (c.deadline ? (c.deadline_est ? "~" : "") + fmt(c.deadline) : "TBA")) + " " + status(c))}
       ${row("Location", esc(c.location))}
-      ${row("How to get in", esc(c.access))}
+      ${row("Access", esc(c.access))}
       ${row("What to submit", esc(c.submit))}
       ${row("Fees & funding", esc(c.funding))}
       ${row("Type", esc(c.type))}
@@ -450,6 +453,8 @@ route();
 
 fetch("conferences.json").then(r => r.json()).then(data => {
   DATA = data;
+  const latest = DATA.map(c => c.last_checked || "").sort().pop();
+  if (latest) { const x = d(latest); $("#updated").textContent = `List last reviewed: ${MONTHS[x.getMonth()]} ${x.getFullYear()}.`; }
   $("#type").innerHTML += [...new Set(DATA.map(c => c.type))].sort().map(t => `<option>${esc(t)}</option>`).join("");
   renderAll();
 }).catch(() => { $("#grid").innerHTML = `<p class="empty" style="grid-column:1/-1">Could not load conferences.json.</p>`; });

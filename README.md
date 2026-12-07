@@ -2,20 +2,20 @@
 
 A curated calendar of conferences, workshops and summer schools in IO, trade, energy and environmental economics.
 
-The whole site is two files:
+The site itself is two files:
 
-- `index.html`: the site (Calendar, Browse and About views). No build step.
-- `conferences.json`: the data. Edit this to add or change events.
+- `index.html`: the web app (Calendar, Browse and About views). No build step.
+- `conferences.json`: the event data. Edit this to add or update events.
 
-## Put it online with GitHub Pages
+## Previewing locally & hosting on GitHub Pages
 
-1. Create a new public repository on GitHub, for example `econ-conferences`.
-2. Upload `index.html`, `conferences.json` and this README (Add file → Upload files), then commit.
-3. Go to Settings → Pages. Under "Build and deployment", choose **Deploy from a branch**, branch `main`, folder `/ (root)`. Save.
-4. After a minute the site is live at `https://<your-username>.github.io/econ-conferences/`.
-5. Optional: in `index.html`, set `REPO_URL` to your repository's address. The About page then links to "Open an issue" for suggestions.
+To preview on your computer, run `python3 -m http.server` in this folder and open http://localhost:8000 (opening `index.html` directly via `file://` won't load `conferences.json`).
 
-To preview on your own computer, run `python3 -m http.server` in this folder and open http://localhost:8000. Opening `index.html` directly from disk won't load the data.
+To deploy your own copy on GitHub Pages:
+
+1. Fork or push this repository to GitHub.
+2. Go to **Settings → Pages**. Under "Build and deployment", choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
+3. Update `REPO_URL` in `index.html` to point to your repository so the "Suggest a conference" link on the About page opens issues in the right place.
 
 ## Adding or editing an event
 
@@ -25,7 +25,7 @@ Each event is one object in `conferences.json`:
 | --- | --- | --- |
 | `id` | yes | Short unique name, such as `aere-summer` |
 | `name` | yes | Full name |
-| `fields` | yes | Any of `IO`, `Trade`, `Energy`, `Environment`, `Public`, `Development`, `General`. The first sets the colour |
+| `fields` | yes | Any of `IO`, `Trade`, `Energy`, `Environment`, `Public`, `Development`, `General`. The first sets the color |
 | `tags` | no | Extra labels, such as `Digital` |
 | `type` | yes | `Conference`, `Workshop`, `Summer school`, `NBER meeting` or `Meeting sessions` |
 | `access` | yes | `Open call`, `Invitation`, `Application`, … |
@@ -67,7 +67,7 @@ Setup: get an API key at https://console.anthropic.com (add a few dollars of cre
 
 ## Suggestions become pull requests
 
-People suggest events with the form on the About page, which opens an issue labelled `suggestion`. On Mondays and Thursdays, `.github/workflows/suggestions.yml` runs `scripts/suggestions.py`, which for each new suggestion:
+People suggest events with the form on the About page, which opens an issue labeled `suggestion`. On Mondays and Thursdays, `.github/workflows/suggestions.yml` runs `scripts/suggestions.py`, which for each new suggestion:
 
 - **new event**: Claude reads the official page (or searches for it), writes a full entry, and opens a pull request "Add: …" that says how the event fares against the inclusion rules;
 - **correction**: opens a pull request "Update: …" for the listed event;

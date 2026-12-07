@@ -25,11 +25,10 @@ from ai_update import MODEL, ask, norm, verified  # noqa: E402
 MAX_ISSUES = int(os.environ.get("MAX_ISSUES") or 5)
 FIELDS = ["IO", "Trade", "Energy", "Environment", "Public", "Development", "General"]
 TYPES = ["Conference", "Workshop", "Summer school", "NBER meeting", "Meeting sessions"]
-RULES = """Inclusion rules of the site:
+RULES = """Inclusion criteria of the site:
 - run by a known body: an association, NBER, CEPR, a research institute or a strong department;
-- a visible scientific committee or selective program, with past programs to look at;
-- or a PhD / early-career event hosted by a credible department.
-Left out: profit-driven multi-field events, and events with fees but no visible review."""
+- a visible scientific committee or selective program, with past programs available; or
+- a PhD / early-career event hosted by a credible department."""
 ENTRY = """Reply with one JSON object and nothing else:
 {"action": "add" | "update" | "duplicate" | "unclear",
  "matches_id": "id of the listed event this is about, or null",
@@ -38,10 +37,13 @@ ENTRY = """Reply with one JSON object and nothing else:
    "type": one of %s, "access": "Open call" | "Invitation" | "Application" | "Invitation + open submissions",
    "start": "YYYY-MM-DD" or null, "end": "YYYY-MM-DD" or null,
    "month": "YYYY-MM" or null,      // only if exact dates are unknown
-   "deadline": "YYYY-MM-DD" or null, "location": "...", "submit": "...", "funding": "..." or null,
-   "notes": "one or two plain sentences" or null, "url": "official page"},
+   "deadline": "YYYY-MM-DD" or null,
+   "location": "..." or null,       // concise: "Institution, City, Country" or "City, State, USA" (no street addresses)
+   "submit": "..." or null,         // brief, e.g. "Paper", "Abstract"
+   "funding": "..." or null,        // concise note on fees, discounts or grants; null if nothing notable
+   "notes": "one or two plain, neutral sentences" or null, "url": "official page"},
  "evidence": ["short exact quotes from the official page that show each date"],
- "fit": "two or three sentences on how the event fares against the inclusion rules, naming the organizer",
+ "fit": "two or three sentences on how the event fits the inclusion criteria, naming the organizer",
  "reply": "a short, friendly note to the person who opened the issue"}
 Use the upcoming edition. Only give dates the official page states; never guess.""" % (FIELDS, TYPES)
 
@@ -88,8 +90,6 @@ def clean(entry, page_text, ans, now):
         e.pop("end")
     if "deadline" in e:
         e["deadline_text"] = pretty(dt.date.fromisoformat(e["deadline"]))
-    else:
-        e["deadline_text"] = "TBA"
     return e, dropped
 
 
@@ -117,7 +117,8 @@ def main():
     for issue in todo[:MAX_ISSUES]:
         n = issue["number"]
         sh("git", "checkout", "-q", "-B", f"suggest-{n}", "origin/main")
-        data = json.load(open(DATA, encoding="utf-8"))
+        with open(DATA, encoding="utf-8") as f_in:
+            data = json.load(f_in)
         f = form(issue["body"])
         url = f.get("Official page", "").split()[0] if f.get("Official page") else ""
         page_text = ""
@@ -146,7 +147,7 @@ def main():
         if action in ("duplicate", "unclear") or not ans.get("entry"):
             label = "duplicate" if action == "duplicate" else "needs-info"
             note = ans.get("reply") or ("This event is already listed." if label == "duplicate" else "Could you add the official link and a few details?")
-            sh("gh", "issue", "comment", str(n), "--body", f"{note}\n\n_(Automatic reply from the weekly suggestion check.)_")
+            sh("gh", "issue", "comment", str(n), "--body", f"{note}\n\n_(Automatic reply from the suggestion check.)_")
             sh("gh", "issue", "edit", str(n), "--add-label", label)
             continue
 
@@ -156,11 +157,15 @@ def main():
         if target:
             old = next(c for c in data if c["id"] == target)
             entry["id"] = target
-            for k in ("deadline_est", "dates_note"):  # an update by hand replaces estimates
-                old.pop(k, None)
+            if "start" in entry:
+                for k in ("month", "dates_note"):
+                    old.pop(k, None)
+            if "deadline" in entry:
+                old.pop("deadline_est", None)
             old.update(entry)
             title = f"Update: {entry['name']}"
         else:
+            entry.setdefault("deadline_text", "TBA")
             while entry["id"] in ids:
                 entry["id"] += "-2"
             pos = next((i for i, c in enumerate(data) if c["name"].lower() > entry["name"].lower()), len(data))
@@ -182,7 +187,7 @@ def main():
         existing = sh("gh", "pr", "list", "--head", f"suggest-{n}", "--json", "number", "--jq", ".[0].number", check=False)
         if not existing:
             pr = sh("gh", "pr", "create", "--head", f"suggest-{n}", "--base", "main", "--title", title, "--body", body)
-            sh("gh", "issue", "comment", str(n), "--body", f"{ans.get('reply') or 'Thanks!'}\n\nA pull request is ready for review: {pr}\n\n_(Automatic reply from the weekly suggestion check.)_")
+            sh("gh", "issue", "comment", str(n), "--body", f"{ans.get('reply') or 'Thanks!'}\n\nA pull request is ready for review: {pr}\n\n_(Automatic reply from the suggestion check.)_")
         sh("gh", "issue", "edit", str(n), "--add-label", "pr-opened")
         print(f"#{n}: {title}")
     sh("git", "checkout", "-q", "main", check=False)

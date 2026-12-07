@@ -28,6 +28,7 @@ body:
         - Environment
         - Public
         - Development
+        - General
         - Other
   - type: dropdown
     id: kind
