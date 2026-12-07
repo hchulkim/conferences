@@ -98,13 +98,15 @@ def page_lines(url):
     soup = BeautifulSoup(r.text, "html.parser")
     for t in soup(["script", "style", "noscript", "svg", "nav", "footer"]):
         t.decompose()
-    seen, out = set(), []
+    seen, out, every = set(), [], []
     for line in soup.get_text("\n").splitlines():
         line = " ".join(line.split())
+        if line:
+            every.append(line)
         if 6 <= len(line) <= 400 and KEEP.search(line) and line not in seen:
             seen.add(line)
             out.append(line)
-    return out
+    return out, "\n".join(every)
 
 
 def main():
@@ -118,24 +120,34 @@ def main():
         if msg:
             rolled.append(f"- **{c['name']}**: {msg}")
 
+    cache = os.path.join(ROOT, ".cache", "pages")  # full page text for the AI step; not committed
+    os.makedirs(cache, exist_ok=True)
+    status = {"changed": [], "failed": []}
     if "--no-fetch" not in sys.argv:
         for c in data:
             if not c.get("url"):
                 continue
             path = os.path.join(SNAP, f"{c['id']}.txt")
             try:
-                lines = page_lines(c["url"])
+                lines, full = page_lines(c["url"])
             except Exception as e:  # keep the old snapshot when a page can't be read
+                status["failed"].append(c["id"])
                 failed.append(f"- {c['name']}: {type(e).__name__} {str(e)[:120]} ({c['url']})")
                 continue
+            with open(os.path.join(cache, f"{c['id']}.txt"), "w", encoding="utf-8") as f:
+                f.write(full)
             text = "\n".join(lines) + "\n"
             old = open(path, encoding="utf-8").read() if os.path.exists(path) else None
             if old == text:
                 continue
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text)
+            if old is not None:
+                status["changed"].append(c["id"])
             (new if old is None else changed).append(f"- [{c['name']}]({c['url']}): see `snapshots/{c['id']}.txt` in this pull request's file changes")
 
+    with open(os.path.join(ROOT, ".cache", "status.json"), "w") as f:
+        json.dump(status, f)
     with open(DATA, "w", encoding="utf-8") as f:
         f.write("[\n" + ",\n".join(json.dumps(c, ensure_ascii=False) for c in data) + "\n]\n")
 
