@@ -108,9 +108,20 @@ def main():
     now = today()
     for name, color in (("suggestion", "0e8a16"), ("pr-opened", "1d76db"), ("needs-info", "fbca04"), ("duplicate", "cfd3d7")):
         sh("gh", "label", "create", name, "--color", color, "--force", check=False)
-    issues = json.loads(sh("gh", "issue", "list", "--label", "suggestion", "--state", "open", "--limit", "50",
+    # Issue forms only apply a label that already exists, so early issues may lack "suggestion":
+    # also pick up open issues whose title starts with "Suggest:" and label them.
+    issues = json.loads(sh("gh", "issue", "list", "--state", "open", "--limit", "100",
                            "--json", "number,title,body,labels"))
-    todo = [i for i in issues if not {l["name"] for l in i["labels"]} & {"pr-opened", "needs-info", "duplicate"}]
+    todo = []
+    for i in issues:
+        names = {l["name"] for l in i["labels"]}
+        if "suggestion" not in names:
+            if not i["title"].lower().startswith("suggest:"):
+                continue
+            sh("gh", "issue", "edit", str(i["number"]), "--add-label", "suggestion", check=False)
+        if not names & {"pr-opened", "needs-info", "duplicate"}:
+            todo.append(i)
+    print(f"{len(todo)} suggestion issue(s) to handle: {[i['number'] for i in todo]}")
     sh("git", "config", "user.name", "github-actions[bot]")
     sh("git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
 
