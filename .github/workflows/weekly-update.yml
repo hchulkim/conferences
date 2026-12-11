@@ -38,7 +38,7 @@ jobs:
         run: python scripts/ai_update.py
 
       - name: Open a pull request with what changed
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           branch: weekly-update
           delete-branch: true
