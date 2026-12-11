@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Econ Conference Calendar</title>
-<meta name="description" content="A curated calendar of conferences, workshops, and summer schools in IO, trade, energy, and environmental economics.">
-<meta name="claude:search" content="A curated calendar of economics conferences, workshops and summer schools in industrial organization, trade, energy and environmental economics. Visitors browse a month-by-month wall-planner calendar of event dates and submission deadlines, click an event for details and links, and filter a searchable list by field. Similar to a conference deadlines tracker or academic events planner.">
+<meta name="description" content="A curated calendar of economics conferences, workshops, and summer schools across fields: applied micro, macro, IO, trade, energy, environment, and more.">
+<meta name="claude:search" content="A curated calendar of economics conferences, workshops and summer schools across all fields of economics, such as applied micro, macro, industrial organization, trade, labor, public, energy and environmental economics. Visitors browse a month-by-month wall-planner calendar of event dates and submission deadlines, click an event for details and links, and filter a searchable list by field. Similar to a conference deadlines tracker or academic events planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, scholarly, practical — a tool researchers trust.
    IDEA: the department's year-at-a-glance wall planner, pinned outside the seminar room.
    PICTURE: the month grid itself, with colour-coded event bars and deadline flags.
-   COLOUR and TYPE: white paper, near-black ink; four field colours (IO coral, Trade blue, Energy gold, Environment green). Newsreader + Inter.
+   COLOUR and TYPE: white paper, near-black ink; one colour per main field (IO coral, Trade blue, Energy gold, Environment green, …; smaller fields share a neutral). Newsreader + Inter.
    LAYOUT: modest title, then the planner with a "coming up" rail beside it; list and about as sibling views. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--paper:light-dark(#f6f6f4,#1a1d21);--ink:light-dark(#16181c,#ecedef);--mute:light-dark(#5d626b,#a3a8b0);--line:light-dark(#e3e3df,#2c3036);
---io:light-dark(#d4452f,#f07a63);--trade:light-dark(#2b63d9,#7aa3f2);--energy:light-dark(#c98a00,#f0c14a);--env:light-dark(#2f8f55,#6cc792);--other:light-dark(#7a5fb0,#b49ce6)}
+--io:light-dark(#d4452f,#f07a63);--trade:light-dark(#2b63d9,#7aa3f2);--energy:light-dark(#c98a00,#f0c14a);--env:light-dark(#2f8f55,#6cc792);--public:light-dark(#0f8383,#5cc6c6);--labor:light-dark(#7a5fb0,#b49ce6);--dev:light-dark(#b5651d,#e0a06a);--micro:light-dark(#b8357a,#ec84b6);--macro:light-dark(#4b4fc4,#9a9df0);--finance:light-dark(#6f7d1a,#b8c75a);--metrics:light-dark(#56687c,#a3b2c2);--other:light-dark(#80838a,#9da1a8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -62,7 +62,7 @@ nav a[aria-current=page]{color:var(--ink);background:var(--paper)}
 <main>
 <section class="view wrap" id="v-calendar">
   <div class="intro">
-    <div><h1>IO, trade, energy &amp; environment conferences</h1>
+    <div><h1>Economics conferences</h1>
     <p>A hand-picked planner of research conferences, workshops and summer schools. Solid marks are confirmed; dashed marks are estimated from last year.</p></div>
   </div>
   <div class="filters" id="calFilters"></div>
@@ -219,7 +219,7 @@ nav a[aria-current=page]{color:var(--ink);background:var(--paper)}
     <div>
       <div class="card">
         <h2>Fields covered</h2>
-        <p>Industrial organization, international trade, energy, and environmental &amp; resource economics, with a few public finance and general events that people in these fields attend. More fields will come with curators who know them.</p>
+        <p>Economics broadly: applied micro, macro, industrial organization, trade, labor, public, development, finance, econometrics, theory, energy and environmental economics, and more. An event can belong to several fields; filter by any of them. Coverage is deepest in IO, trade, energy and environment for now and grows with suggestions from people in each field.</p>
         <h2>Suggest a conference</h2>
         <p id="suggest">Know an event that belongs here, or spot a wrong date? Open an issue on the project's GitHub page with the name and link.</p>
         <h2>Sources</h2>
@@ -250,7 +250,8 @@ dialog::backdrop{background:rgb(10 12 16/.45)}
 {
 const REPO_URL = "https://github.com/hchulkim/conferences";
 const LAST_UPDATED = "December 2026";
-const FIELDS = [["IO","--io"],["Trade","--trade"],["Energy","--energy"],["Environment","--env"],["Public","--other"],["Development","--other"],["General","--other"]];
+// Keep in step with FIELDS in scripts/suggestions.py and the issue form (.github/ISSUE_TEMPLATE).
+const FIELDS = [["Applied micro","--micro"],["Macro","--macro"],["IO","--io"],["Trade","--trade"],["Labor","--labor"],["Public","--public"],["Development","--dev"],["Finance","--finance"],["Econometrics","--metrics"],["Energy","--energy"],["Environment","--env"],["Health","--other"],["Urban","--other"],["Political economy","--other"],["Theory","--other"],["History","--other"],["General","--other"]];
 const COLOR = Object.fromEntries(FIELDS.map(([f,c])=>[f,`var(${c})`]));
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -272,7 +273,8 @@ const colorOf = c => COLOR[c.fields[0]] || "var(--other)";
 
 let store = {}; try { store = JSON.parse(localStorage.getItem("ecc") || "{}"); } catch (e) {}
 const save = () => { try { localStorage.setItem("ecc", JSON.stringify(store)); } catch (e) {} };
-let on = new Set(store.on || FIELDS.map(f => f[0]));
+// Remember the fields switched off (not on), so fields added later start visible.
+let on = new Set(FIELDS.map(f => f[0]).filter(f => !(store.off || []).includes(f)));
 let showInv = store.showInv ?? true, showDl = store.showDl ?? true;
 let cur = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
 let DATA = [];
@@ -291,7 +293,7 @@ function onFilter(e) {
   if (b) { const f = b.dataset.f; on.has(f) ? on.delete(f) : on.add(f); if (!on.size) FIELDS.forEach(([x]) => on.add(x)); }
   else if (t) { if (t.dataset.t === "inv") showInv = t.checked; else showDl = t.checked; }
   else return;
-  store.on = [...on]; store.showInv = showInv; store.showDl = showDl; save(); renderAll();
+  store.off = FIELDS.map(f => f[0]).filter(f => !on.has(f)); delete store.on; store.showInv = showInv; store.showDl = showDl; save(); renderAll();
 }
 
 function evBtn(c, kind, cls) {

@@ -20,14 +20,25 @@ body:
     id: fields
     attributes:
       label: Fields
+      description: Pick every field the event covers.
       multiple: true
       options:
+        - Applied micro
+        - Macro
         - IO
         - Trade
-        - Energy
-        - Environment
+        - Labor
         - Public
         - Development
+        - Finance
+        - Econometrics
+        - Energy
+        - Environment
+        - Health
+        - Urban
+        - Political economy
+        - Theory
+        - History
         - General
         - Other
   - type: dropdown

@@ -1,6 +1,6 @@
 # Econ Conference Calendar
 
-A curated calendar of conferences, workshops and summer schools in IO, trade, energy and environmental economics.
+A curated calendar of economics conferences, workshops and summer schools across fields (applied micro, macro, IO, trade, labor, public, energy, environment and more).
 
 The site itself is two files:
 
@@ -25,7 +25,7 @@ Each event is one object in `conferences.json`:
 | --- | --- | --- |
 | `id` | yes | Short unique name, such as `aere-summer` |
 | `name` | yes | Full name |
-| `fields` | yes | Any of `IO`, `Trade`, `Energy`, `Environment`, `Public`, `Development`, `General`. The first sets the color |
+| `fields` | yes | One or more of `Applied micro`, `Macro`, `IO`, `Trade`, `Labor`, `Public`, `Development`, `Finance`, `Econometrics`, `Energy`, `Environment`, `Health`, `Urban`, `Political economy`, `Theory`, `History`, `General`. List every field the event covers, most central first: the first sets the color, and the event shows under each field's filter |
 | `tags` | no | Extra labels, such as `Digital` |
 | `type` | yes | `Conference`, `Workshop`, `Summer school`, `NBER meeting` or `Meeting sessions` |
 | `access` | yes | `Open call`, `Invitation`, `Application`, … |
@@ -36,6 +36,8 @@ Each event is one object in `conferences.json`:
 | `deadline_est` | no | `true` if the deadline is projected from last year (drawn dashed) |
 | `deadline_text` | no | Text shown for the deadline |
 | `location`, `submit`, `funding`, `notes`, `url` | no | Shown in the event's details |
+
+To add a field, add it to `FIELDS` in `index.html` (with a color), `FIELDS` in `scripts/suggestions.py`, and the options in `.github/ISSUE_TEMPLATE/suggest-conference.yml`. A field's filter appears on the site once an event uses it.
 
 When the organizer posts the real dates, replace the estimate and remove `deadline_est`.
 

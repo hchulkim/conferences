@@ -23,7 +23,9 @@ from update import DATA, page_lines, pretty, today  # noqa: E402
 from ai_update import MODEL, ask, norm, verified  # noqa: E402
 
 MAX_ISSUES = int(os.environ.get("MAX_ISSUES") or 5)
-FIELDS = ["IO", "Trade", "Energy", "Environment", "Public", "Development", "General"]
+# Keep in step with FIELDS in index.html and the issue form. An event can have several.
+FIELDS = ["Applied micro", "Macro", "IO", "Trade", "Labor", "Public", "Development", "Finance", "Econometrics",
+          "Energy", "Environment", "Health", "Urban", "Political economy", "Theory", "History", "General"]
 TYPES = ["Conference", "Workshop", "Summer school", "NBER meeting", "Meeting sessions"]
 RULES = """Inclusion criteria of the site:
 - run by a known body: an association, NBER, CEPR, a research institute or a strong department;
@@ -33,7 +35,7 @@ ENTRY = """Reply with one JSON object and nothing else:
 {"action": "add" | "update" | "duplicate" | "unclear",
  "matches_id": "id of the listed event this is about, or null",
  "entry": {   // the full entry to write (for add or update), using only these keys
-   "id": "short-lowercase-id", "name": "...", "fields": [from %s], "tags": [optional extra labels],
+   "id": "short-lowercase-id", "name": "...", "fields": [every field that fits, most central first, from %s], "tags": [optional extra labels],
    "type": one of %s, "access": "Open call" | "Invitation" | "Application" | "Invitation + open submissions",
    "start": "YYYY-MM-DD" or null, "end": "YYYY-MM-DD" or null,
    "month": "YYYY-MM" or null,      // only if exact dates are unknown
