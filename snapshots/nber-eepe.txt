@@ -1,9 +1,2 @@
-NBER Environmental and Energy Policy and the Economy Conference, Spring 2027 | NBER
-NBER Environmental and Energy Policy and the Economy Conference, Spring 2027
-May 27, 2027
-The deadline to submit a paper for consideration has passed.
-#G-2025-25177
-2026, 18th Annual Feldstein Lecture, Mark Duggan, "Social Security Reform in an Era of Fiscal Deficits"
-2026, Methods Lecture, Melissa Dell and Ashesh Rambachan, "Estimation and Inference with AI-Generated Data"
-Research Associate Melissa Dell of Harvard University and Ashesh Rambachan of MIT delivered the 2026 Methods...
-2026, SI Household Finance, Paul Goldsmith-Pinkham, "Using AI in Household Finance Research: A Practical Guide"
+Questions about working paper submissions can be directed to Laura Bethard (
+). Questions about conferences (which will continue as scheduled) and conference submission deadlines (which will be extended) should be directed to
