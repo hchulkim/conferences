@@ -79,9 +79,11 @@ def ask(client, prompt, search=False):
 
 def verified(ans, page_text):
     """Every quote must be on the page, and each reported date's day number must appear in a quote."""
-    page = norm(page_text)
+    # Compare letters and digits only: pages often split words across tags
+    # ("21<sup>st</sup>" -> "21 st", Google Sites "orga<span>nized</span>").
+    page = norm(page_text).replace(" ", "")
     quotes = [q for q in ans.get("evidence") or [] if isinstance(q, str) and len(q.strip()) >= 6]
-    if not quotes or not all(norm(q) in page for q in quotes):
+    if not quotes or not all(norm(q).replace(" ", "") in page for q in quotes):
         return False
     joined = " " + norm(" ".join(quotes)) + " "
     for k in ("start", "deadline"):
